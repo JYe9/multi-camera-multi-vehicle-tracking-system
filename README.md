@@ -11,6 +11,16 @@ A production-ready pipeline for multi-target, multi-camera vehicle tracking usin
 - **Structured outputs**: Per-camera annotated MP4 videos and CSVs with detection, tracking, and custom fields.
 - **Parallelization**: Threaded frame processing across cameras for efficient throughput.
 
+## Demo
+
+<p align="center">
+  <img src="assets/uav1.jpg" alt="UAV1" width="32%"/>
+  <img src="assets/uav2.jpg" alt="UAV2" width="32%"/>
+  <img src="assets/uav3.jpg" alt="UAV3" width="32%"/>
+<br/>
+<em>Tip: Observe the red car with ID 70 tracked consistently across all UAV cameras.</em>
+</p>
+
 ## Project Structure
 
 ```
