@@ -366,96 +366,21 @@ def process_frame(self, camera_id, frame, frame_index):
         
         # Draw detection boxes and labels
         try:
-            # Use colored annotation for detection boxes
-            if hasattr(detections, '__iter__'):
-                for i, d in enumerate(detections):
-                    try:
-                        if i < len(colors):
-                            color = colors[i]
-                        else:
-                            color = sv.Color.GREEN
-                        
-                        # Get coordinates using multiple methods
-                        coords = None
-                        
-                        # Method 1: Try accessing xyxy attribute
-                        if hasattr(d, 'xyxy') and hasattr(d.xyxy, '__iter__') and len(d.xyxy) > 0:
-                            # Ensure it's a list of numbers not a nested list
-                            try:
-                                if hasattr(d.xyxy[0], '__iter__') and len(d.xyxy[0]) >= 4:
-                                    # Handle nested array [[x1, y1, x2, y2]]
-                                    coords = [float(v) for v in d.xyxy[0][:4]]
-                                else:
-                                    # Handle flat array [x1, y1, x2, y2]
-                                    coords = [float(v) for v in d.xyxy[:4]]
-                            except (TypeError, IndexError) as e:
-                                print(f"Error processing xyxy coordinates: {e}, type: {type(d.xyxy)}")
-                                
-                        # Method 2: If d is a tuple, use coordinates directly from tuple
-                        elif isinstance(d, tuple) and len(d) >= 4:
-                            try:
-                                coords = [float(v) for v in d[:4]]
-                            except (TypeError, ValueError) as e:
-                                print(f"Error processing tuple coordinates: {e}, type: {type(d)}")
-                            
-                        # Method 3: Try using bbox attribute
-                        elif hasattr(d, 'bbox') and hasattr(d.bbox, '__iter__') and len(d.bbox) > 0:
-                            try:
-                                if hasattr(d.bbox[0], '__iter__') and len(d.bbox[0]) >= 4:
-                                    # Handle nested array
-                                    coords = [float(v) for v in d.bbox[0][:4]]
-                                else:
-                                    # Handle flat array
-                                    coords = [float(v) for v in d.bbox[:4]]
-                            except (TypeError, IndexError) as e:
-                                print(f"Error processing bbox coordinates: {e}, type: {type(d.bbox)}")
-                        
-                        # If valid coordinates found, draw rectangle
-                        if coords and len(coords) >= 4:
-                            try:
-                                x1, y1, x2, y2 = map(int, coords)
-                                cv2.rectangle(annotated_frame, (x1, y1), (x2, y2), color.as_bgr, 2)
-                            except Exception as inner_e:
-                                print(f"Error drawing rectangle: {inner_e}, coordinates: {coords}")
-                        else:
-                            print(f"Warning: Unable to get detection box coordinates, skipping drawing. Detection object type: {type(d)}")
-                            
-                    except Exception as e:
-                        print(f"Error drawing single detection box: {str(e)}")
-                        continue
-                
-                # Use label annotator to add labels
+            # Use Supervision's BoxAnnotator for original styling
+            if isinstance(detections, sv.Detections) and len(detections) > 0:
+                annotated_frame = self.annotators[camera_id]['box'].annotate(
+                    scene=annotated_frame,
+                    detections=detections
+                )
+                # Add labels with existing LabelAnnotator
                 try:
-                    # Check if detections is a sv.Detections object
-                    if isinstance(detections, sv.Detections):
-                        annotated_frame = self.annotators[camera_id]['label'].annotate(
-                            scene=annotated_frame, 
-                            detections=detections, 
-                            labels=labels
-                        )
-                    else:
-                        # If not, manually add labels
-                        for i, (tracker_id, point) in enumerate(zip(tracker_ids, points)):
-                            if i < len(labels) and i < len(points):
-                                label = labels[i]
-                                x, y = point
-                                # Add label above detection box
-                                text_x = x - 10  # Center
-                                text_y = y - 10  # Above box
-                                text_color = colors[i].as_bgr if i < len(colors) else (0, 255, 0)
-                                cv2.putText(
-                                    annotated_frame,
-                                    label,
-                                    (text_x, text_y),
-                                    cv2.FONT_HERSHEY_SIMPLEX,
-                                    0.5,  # Font size
-                                    text_color,  # Font color
-                                    1,  # Font thickness
-                                    cv2.LINE_AA
-                                )
+                    annotated_frame = self.annotators[camera_id]['label'].annotate(
+                        scene=annotated_frame,
+                        detections=detections,
+                        labels=labels
+                    )
                 except Exception as e:
                     print(f"Error adding labels: {str(e)}")
-                    # Manually add some basic info to the image, ensuring there's always some visible result
                     cv2.putText(
                         annotated_frame,
                         f"Detected {len(tracker_ids) if hasattr(tracker_ids, '__len__') else '?'} objects",
@@ -465,6 +390,25 @@ def process_frame(self, camera_id, frame, frame_index):
                         (255, 255, 255),
                         2
                     )
+            else:
+                # Fallback manual labels if no detections object
+                for i, (tracker_id, point) in enumerate(zip(tracker_ids, points)):
+                    if i < len(labels) and i < len(points):
+                        label = labels[i]
+                        x, y = point
+                        text_x = x - 10
+                        text_y = y - 10
+                        text_color = colors[i].as_bgr() if i < len(colors) else (0, 255, 0)
+                        cv2.putText(
+                            annotated_frame,
+                            label,
+                            (text_x, text_y),
+                            cv2.FONT_HERSHEY_SIMPLEX,
+                            0.5,
+                            text_color,
+                            1,
+                            cv2.LINE_AA
+                        )
         except Exception as e:
             print(f"Error drawing all detection boxes and labels: {str(e)}")
             traceback.print_exc()  # Print detailed error stack
