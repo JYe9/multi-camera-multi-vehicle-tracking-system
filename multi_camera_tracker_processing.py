@@ -859,18 +859,11 @@ def process_camera_thread(self, camera_id, shared_frames_dict, frame_index):
 def visualize_frames(self, shared_frames_dict):
     """Visualize frames from all cameras"""
     # Create windows for each camera
-    window_width = 640
-    window_height = 420
-    gap = 0  # Gap between windows
-    
-    for i, camera_id in enumerate(self.camera_info):
+    for camera_id in self.camera_info:
         window_name = f"Camera {camera_id}"
         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
         # Set a larger window size
-        cv2.resizeWindow(window_name, window_width, window_height)
-        # Position window horizontally
-        x_pos = i * (window_width + gap)
-        cv2.moveWindow(window_name, x_pos, 0)
+        cv2.resizeWindow(window_name, 640, 420)
     
     # Display frames from all cameras
     for camera_id, data in shared_frames_dict.items():

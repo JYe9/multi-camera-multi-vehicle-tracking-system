@@ -30,9 +30,9 @@ UAV3_Y_SCALE = 24.70  # pixels per meter for UAV3
 # Default file paths
 # Input video paths
 DEFAULT_SOURCE_VIDEO_PATH = ""
-DEFAULT_SOURCE_VIDEO_PATH_UAV1 = "videos/uav1_1min_new.mp4"
-DEFAULT_SOURCE_VIDEO_PATH_UAV2 = "videos/uav2_1min_new.mp4"
-DEFAULT_SOURCE_VIDEO_PATH_UAV3 = "videos/uav3_1min_new.mp4"
+DEFAULT_SOURCE_VIDEO_PATH_UAV1 = "videos/uav1_1min.mp4"
+DEFAULT_SOURCE_VIDEO_PATH_UAV2 = "videos/uav2_1min.mp4"
+DEFAULT_SOURCE_VIDEO_PATH_UAV3 = "videos/uav3_1min.mp4"
 
 # Output video paths
 DEFAULT_TARGET_VIDEO_PATH = ""
