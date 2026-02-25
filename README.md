@@ -2,6 +2,10 @@
 
 A production-ready pipeline for multi-target, multi-camera vehicle tracking using Ultralytics YOLO for detection and Supervision for tracking/annotation. The system processes multiple UAV videos in parallel, assigns global IDs across cameras, annotates bounding boxes/labels/trajectories, and exports per-camera videos and CSVs with rich metadata (including speed and direction).
 
+<p align="center">
+  <img src="assets/Pipeline.png" alt="Multi-Camera Multi-Vehicle Tracking Pipeline" width="100%"/>
+</p>
+
 ### Key Features
 
 - **Multi-camera processing**: Track vehicles across UAV1, UAV2, and UAV3 simultaneously.
@@ -10,6 +14,14 @@ A production-ready pipeline for multi-target, multi-camera vehicle tracking usin
 - **Speed and direction**: Per-vehicle speed (km/h) via pixel-to-meter scaling and direction estimation.
 - **Structured outputs**: Per-camera annotated MP4 videos and CSVs with detection, tracking, and custom fields.
 - **Parallelization**: Threaded frame processing across cameras for efficient throughput.
+
+### Video Data Assets
+
+The video data assets used in this project (`uav1_1min.mp4`, `uav2_1min.mp4`, `uav3_1min.mp4`) are available for download from Google Drive:
+
+**[Download video data assets (Google Drive)](https://drive.google.com/drive/folders/1360UAG3-CvcRBY5wfM2L_9VRMTiupVJz?usp=sharing)**
+
+After downloading, place the videos in the `videos/` directory (or update the paths in `config.py` or via CLI).
 
 ## Demo
 
