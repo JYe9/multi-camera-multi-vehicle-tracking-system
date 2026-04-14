@@ -43,31 +43,31 @@ class MultiCameraTracker:
             "UAV3": "right_to_left"
         }
         
-        # 中间的Y坐标，用于分隔上下车道
-        middle_y = 1225  # 700和1750的中间值
+        # Mid-lane Y coordinate used to split upper/lower lanes
+        middle_y = 1225  # Midpoint between 700 and 1750
         
         # Define overlap regions, focusing on areas between cameras
-        # 将每个重叠区域分为上下两个部分
+        # Split each overlap region into upper and lower lane sections
         self.overlap_regions = {
             "UAV1_UAV2": {
-                # UAV1上部分重叠区域（从右向左方向）- 向下移动130像素
+                # UAV1 upper overlap region (right-to-left), shifted down by 130 px
                 "UAV1_upper": [(3000, 830), (3840, 830), (3840, middle_y + 130), (3000, middle_y + 130)],
-                # UAV1下部分重叠区域（从左向右方向）- 向下移动130像素
+                # UAV1 lower overlap region (left-to-right), shifted down by 130 px
                 "UAV1_lower": [(3000, middle_y + 130), (3840, middle_y + 130), (3840, 1880), (3000, 1880)],
-                # UAV2左侧上部分重叠区域（从右向左方向）
+                # UAV2 left upper overlap region (right-to-left)
                 "UAV2_left_upper": [(0, 700), (840, 700), (840, middle_y), (0, middle_y)],
-                # UAV2左侧下部分重叠区域（从左向右方向）
+                # UAV2 left lower overlap region (left-to-right)
                 "UAV2_left_lower": [(0, middle_y), (840, middle_y), (840, 1750), (0, 1750)],
                 "transition_time": 3.0  # Expected time (seconds) for vehicles to pass through overlap region
             },
             "UAV2_UAV3": {
-                # UAV2右侧上部分重叠区域（从右向左方向）- 向下移动230像素
+                # UAV2 right upper overlap region (right-to-left), shifted down by 230 px
                 "UAV2_right_upper": [(3000, 930), (3840, 930), (3840, middle_y + 230), (3000, middle_y + 230)],
-                # UAV2右侧下部分重叠区域（从左向右方向）- 向下移动230像素
+                # UAV2 right lower overlap region (left-to-right), shifted down by 230 px
                 "UAV2_right_lower": [(3000, middle_y + 230), (3840, middle_y + 230), (3840, 1980), (3000, 1980)],
-                # UAV3上部分重叠区域（从右向左方向）- 向上移动250像素
+                # UAV3 upper overlap region (right-to-left), shifted up by 250 px
                 "UAV3_upper": [(0, 450), (840, 450), (840, middle_y - 250), (0, middle_y - 250)],
-                # UAV3下部分重叠区域（从左向右方向）- 向上移动250像素
+                # UAV3 lower overlap region (left-to-right), shifted up by 250 px
                 "UAV3_lower": [(0, middle_y - 250), (840, middle_y - 250), (840, 1500), (0, 1500)],
                 "transition_time": 3.0  # Expected time (seconds) for vehicles to pass through overlap region
             }
@@ -76,18 +76,18 @@ class MultiCameraTracker:
         # Camera region definitions using the same coordinates as overlap_regions
         self.camera_regions = {
             "UAV1": {
-                "overlap_next_upper": [(3000, 830), (3840, 830), (3840, middle_y + 130), (3000, middle_y + 130)],   # 上部分重叠区域 - 向下移动130像素
-                "overlap_next_lower": [(3000, middle_y + 130), (3840, middle_y + 130), (3840, 1880), (3000, 1880)]   # 下部分重叠区域 - 向下移动130像素
+                "overlap_next_upper": [(3000, 830), (3840, 830), (3840, middle_y + 130), (3000, middle_y + 130)],   # Upper overlap region, shifted down by 130 px
+                "overlap_next_lower": [(3000, middle_y + 130), (3840, middle_y + 130), (3840, 1880), (3000, 1880)]   # Lower overlap region, shifted down by 130 px
             },
             "UAV2": {
-                "overlap_prev_upper": [(0, 700), (840, 700), (840, middle_y), (0, middle_y)],         # 左侧上部分重叠区域
-                "overlap_prev_lower": [(0, middle_y), (840, middle_y), (840, 1750), (0, 1750)],         # 左侧下部分重叠区域
-                "overlap_next_upper": [(3000, 930), (3840, 930), (3840, middle_y + 230), (3000, middle_y + 230)],   # 右侧上部分重叠区域 - 向下移动230像素
-                "overlap_next_lower": [(3000, middle_y + 230), (3840, middle_y + 230), (3840, 1980), (3000, 1980)]   # 右侧下部分重叠区域 - 向下移动230像素
+                "overlap_prev_upper": [(0, 700), (840, 700), (840, middle_y), (0, middle_y)],         # Left upper overlap region
+                "overlap_prev_lower": [(0, middle_y), (840, middle_y), (840, 1750), (0, 1750)],         # Left lower overlap region
+                "overlap_next_upper": [(3000, 930), (3840, 930), (3840, middle_y + 230), (3000, middle_y + 230)],   # Right upper overlap region, shifted down by 230 px
+                "overlap_next_lower": [(3000, middle_y + 230), (3840, middle_y + 230), (3840, 1980), (3000, 1980)]   # Right lower overlap region, shifted down by 230 px
             },
             "UAV3": {
-                "overlap_prev_upper": [(0, 450), (840, 450), (840, middle_y - 250), (0, middle_y - 250)],          # 上部分重叠区域 - 向上移动250像素
-                "overlap_prev_lower": [(0, middle_y - 250), (840, middle_y - 250), (840, 1500), (0, 1500)]          # 下部分重叠区域 - 向上移动250像素
+                "overlap_prev_upper": [(0, 450), (840, 450), (840, middle_y - 250), (0, middle_y - 250)],          # Upper overlap region, shifted up by 250 px
+                "overlap_prev_lower": [(0, middle_y - 250), (840, middle_y - 250), (840, 1500), (0, 1500)]          # Lower overlap region, shifted up by 250 px
             }
         }
         
@@ -163,7 +163,7 @@ MultiCameraTracker._initialize_camera_ids = _initialize_camera_ids
 MultiCameraTracker._cleanup_waiting_vehicles = _cleanup_waiting_vehicles
 MultiCameraTracker.process_videos = process_videos
 
-# 添加简单的跨相机ID匹配逻辑
+# Attach cross-camera ID association methods
 from multi_camera_tracker_simple_matching import (_simple_cross_camera_matching, 
                                                  _assign_id_from_queue,
                                                  _cleanup_used_ids)

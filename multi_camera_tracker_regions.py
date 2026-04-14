@@ -1,3 +1,4 @@
+import time
 import numpy as np
 import cv2
 
@@ -17,13 +18,13 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
     """Simplified region tracking, focusing only on overlap areas"""
     x, y = position
     
-    # 确定车辆在上部分还是下部分
-    middle_y = 1225  # 与MultiCameraTracker初始化中的middle_y保持一致
+    # Determine whether the vehicle is in the upper or lower lane
+    middle_y = 1225  # Keep consistent with the value defined in MultiCameraTracker
     is_upper = y < middle_y
     
-    # 检查车辆在哪个重叠区域
+    # Check which overlap region the vehicle belongs to
     if camera_id == "UAV1":
-        # 上部分（从右到左方向）
+        # Upper lane (right-to-left)
         if is_upper and self._is_in_region(position, camera_id, "overlap_next_upper"):
             key = "UAV1_upper"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -31,21 +32,23 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV1 upper overlap area (right to left)")
                 
-                # 添加到UAV2的上部分等待列表（从右到左方向）
+                # Add to UAV2 upper-lane candidate list (right-to-left flow)
                 if "UAV2" in self.camera_info:
-                    # 获取当前车辆元数据
+                    # Read current vehicle metadata
                     metadata = self.vehicle_metadata.get(global_id, {})
                     
-                    # 添加到UAV2的等待列表
+                    # Append candidate to UAV2 waiting list
                     self.waiting_vehicles["UAV2"].append((
-                        global_id, 
-                        current_time, 
-                        position, 
-                        metadata
+                        global_id,
+                        time.time(),
+                        position,
+                        metadata,
+                        "UAV1",
+                        "upper",
                     ))
                     print(f"Vehicle {global_id} in UAV1 upper overlap area, added to UAV2's waiting match list (right to left)")
         
-        # 下部分（从左到右方向）
+        # Lower lane (left-to-right)
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_next_lower"):
             key = "UAV1_lower"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -53,19 +56,21 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV1 lower overlap area (left to right)")
                 
-                # 添加到UAV2的下部分等待列表（从左到右方向）
+                # Add to UAV2 lower-lane candidate list (left-to-right flow)
                 if "UAV2" in self.camera_info:
                     metadata = self.vehicle_metadata.get(global_id, {})
                     self.waiting_vehicles["UAV2"].append((
-                        global_id, 
-                        current_time, 
-                        position, 
-                        metadata
+                        global_id,
+                        time.time(),
+                        position,
+                        metadata,
+                        "UAV1",
+                        "lower",
                     ))
                     print(f"Vehicle {global_id} in UAV1 lower overlap area, added to UAV2's waiting match list (left to right)")
     
     elif camera_id == "UAV2":
-        # 检查左侧上部分重叠区域（从右到左方向）
+        # Check left upper overlap region (right-to-left)
         if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
             key = "UAV2_left_upper"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -73,17 +78,19 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV2 left upper overlap area (right to left)")
                 
-                # 添加到UAV1的上部分等待列表（从右到左方向）
+                # Add to UAV1 upper-lane candidate list (right-to-left flow)
                 metadata = self.vehicle_metadata.get(global_id, {})
                 self.waiting_vehicles["UAV1"].append((
                     global_id,
-                    current_time,
+                    time.time(),
                     position,
-                    metadata
+                    metadata,
+                    "UAV2",
+                    "upper",
                 ))
                 print(f"Vehicle {global_id} in UAV2 left upper overlap area, added to UAV1's waiting match list (right to left)")
         
-        # 检查左侧下部分重叠区域（从左到右方向）
+        # Check left lower overlap region (left-to-right)
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
             key = "UAV2_left_lower"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -91,17 +98,19 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV2 left lower overlap area (left to right)")
                 
-                # 添加到UAV1的下部分等待列表（从左到右方向）
+                # Add to UAV1 lower-lane candidate list (left-to-right flow)
                 metadata = self.vehicle_metadata.get(global_id, {})
                 self.waiting_vehicles["UAV1"].append((
                     global_id,
-                    current_time,
+                    time.time(),
                     position,
-                    metadata
+                    metadata,
+                    "UAV2",
+                    "lower",
                 ))
                 print(f"Vehicle {global_id} in UAV2 left lower overlap area, added to UAV1's waiting match list (left to right)")
         
-        # 检查右侧上部分重叠区域（从右到左方向）
+        # Check right upper overlap region (right-to-left)
         elif is_upper and self._is_in_region(position, camera_id, "overlap_next_upper"):
             key = "UAV2_right_upper"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -109,18 +118,20 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV2 right upper overlap area (right to left)")
                 
-                # 添加到UAV3的上部分等待列表（从右到左方向）
+                # Add to UAV3 upper-lane candidate list (right-to-left flow)
                 if "UAV3" in self.camera_info:
                     metadata = self.vehicle_metadata.get(global_id, {})
                     self.waiting_vehicles["UAV3"].append((
                         global_id,
-                        current_time,
+                        time.time(),
                         position,
-                        metadata
+                        metadata,
+                        "UAV2",
+                        "upper",
                     ))
                     print(f"Vehicle {global_id} in UAV2 right upper overlap area, added to UAV3's waiting match list (right to left)")
         
-        # 检查右侧下部分重叠区域（从左到右方向）
+        # Check right lower overlap region (left-to-right)
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_next_lower"):
             key = "UAV2_right_lower"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -128,19 +139,21 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV2 right lower overlap area (left to right)")
                 
-                # 添加到UAV3的下部分等待列表（从左到右方向）
+                # Add to UAV3 lower-lane candidate list (left-to-right flow)
                 if "UAV3" in self.camera_info:
                     metadata = self.vehicle_metadata.get(global_id, {})
                     self.waiting_vehicles["UAV3"].append((
                         global_id,
-                        current_time,
+                        time.time(),
                         position,
-                        metadata
+                        metadata,
+                        "UAV2",
+                        "lower",
                     ))
                     print(f"Vehicle {global_id} in UAV2 right lower overlap area, added to UAV3's waiting match list (left to right)")
     
     elif camera_id == "UAV3":
-        # 检查上部分重叠区域（从右到左方向）
+        # Check upper overlap region (right-to-left)
         if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
             key = "UAV3_upper"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -148,17 +161,19 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV3 upper overlap area (right to left)")
                 
-                # 添加到UAV2的上部分等待列表（从右到左方向）
+                # Add to UAV2 upper-lane candidate list (right-to-left flow)
                 metadata = self.vehicle_metadata.get(global_id, {})
                 self.waiting_vehicles["UAV2"].append((
                     global_id,
-                    current_time,
+                    time.time(),
                     position,
-                    metadata
+                    metadata,
+                    "UAV3",
+                    "upper",
                 ))
                 print(f"Vehicle {global_id} in UAV3 upper overlap area, added to UAV2's waiting match list (right to left)")
         
-        # 检查下部分重叠区域（从左到右方向）
+        # Check lower overlap region (left-to-right)
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
             key = "UAV3_lower"
             if global_id not in self.overlap_entry_times.get(key, {}):
@@ -166,13 +181,16 @@ def _update_region_tracking(self, camera_id, global_id, position, current_time):
                 self.vehicles_in_overlap[global_id][camera_id] = current_time
                 print(f"Vehicle {global_id} entered UAV3 lower overlap area (left to right)")
                 
-                # 添加到UAV2的下部分等待列表（从左到右方向）
+                # Add to UAV2 lower-lane candidate list (left-to-right flow)
                 metadata = self.vehicle_metadata.get(global_id, {})
                 self.waiting_vehicles["UAV2"].append((
                     global_id,
-                    current_time,
+                    time.time(),
                     position,
-                    metadata
+                    metadata,
+                    "UAV3",
+                    "lower",
                 ))
                 print(f"Vehicle {global_id} in UAV3 lower overlap area, added to UAV2's waiting match list (left to right)")
+
  

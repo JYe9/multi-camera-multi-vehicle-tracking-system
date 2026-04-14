@@ -13,8 +13,6 @@ SOURCE_UAV1 = [[0, 0], [3840, 0], [3840, 2160], [0, 2160]]
 SOURCE_UAV2 = [[0, 0], [3840, 0], [3840, 2160], [0, 2160]]  
 SOURCE_UAV3 = [[0, 0], [3840, 0], [3840, 2160], [0, 2160]]  
 
-# UAV metadata:
-# https://ucy.sharepoint.com/:x:/r/sites/DronesTeamProjectManagement2/_layouts/15/Doc.aspx?sourcedoc=%7B9DA7A895-38E2-46F8-8039-5D49A7D53786%7D&file=camera_FOV.xlsx&wdOrigin=TEAMS-WEB.p2p_ns.rwc&action=default&mobileredirect=true
 # Scale factors for each UAV (pixels per meter)
 UAV_X_SCALE = 23.69  # pixels per meter
 UAV_Y_SCALE = 24.70  # pixels per meter
@@ -48,7 +46,7 @@ DEFAULT_TARGET_CSV_PATH_UAV2 = "csv/1mins_UAV2.csv"
 DEFAULT_TARGET_CSV_PATH_UAV3 = "csv/1mins_UAV3.csv"
 # DEFAULT_TARGET_CSV_PATH_COMBINED = "./1mins_COMBINED.csv"
 
-DEFAULT_MODEL_PATH = "models_zoo/3UAVs.pt" # Currently supports YOLOv11 models "traffic_yolov11m.pt"
+DEFAULT_MODEL_PATH = "models_zoo/traffic_yolov11n.pt" # Currently supports YOLOv11 models "traffic_yolov11n.pt"
 
 # Model parameters
 DEFAULT_CONFIDENCE_THRESHOLD = 0.5

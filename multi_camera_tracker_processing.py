@@ -92,16 +92,16 @@ def process_frame(self, camera_id, frame, frame_index):
                 if camera_tracker_id in self.global_id_mapping:
                     global_id = self.global_id_mapping[camera_tracker_id]
                 else:
-                    # 检查是否有来自等待队列的ID可分配
+                    # Check whether an ID can be assigned from waiting candidates
                     assigned_id = self._assign_id_from_queue(camera_id, tracker_id)
                     
                     if assigned_id is not None:
-                        # 使用从队列分配的ID
+                        # Reuse the matched global ID
                         global_id = assigned_id
                         self.global_id_mapping[camera_tracker_id] = global_id
                         print(f"Using ID {global_id} from queue for vehicle {tracker_id} in {camera_id}")
                     else:
-                        # 没有可用的ID，分配新ID
+                        # No matched ID available; allocate a new global ID
                         with self.global_id_lock:
                             global_id = self.next_global_id
                             self.next_global_id += 1
@@ -132,12 +132,12 @@ def process_frame(self, camera_id, frame, frame_index):
                 
                 self.last_known_positions[global_id] = (x, y)
                 
-                # 检查是否在重叠区域
+                # Determine whether the vehicle is currently in an overlap region
                 is_in_overlap_region = False
-                middle_y = 1225  # 与MultiCameraTracker初始化中的middle_y保持一致
+                middle_y = 1225  # Keep consistent with MultiCameraTracker initialization
                 
                 if camera_id == "UAV1":
-                    # UAV1的重叠区域已向下移动130像素
+                    # UAV1 overlap region is shifted down by 130 px
                     middle_y_uav1 = middle_y + 130
                     is_upper = y < middle_y_uav1
                     
@@ -146,8 +146,8 @@ def process_frame(self, camera_id, frame, frame_index):
                     elif not is_upper and self._is_in_region((x, y), camera_id, "overlap_next_lower"):
                         is_in_overlap_region = True
                 elif camera_id == "UAV2":
-                    # UAV2左侧使用标准middle_y，右侧向下移动230像素
-                    is_in_left_side = x < (3840 / 2)  # 判断是在左半边还是右半边
+                    # UAV2 uses the base threshold on the left and +230 px offset on the right
+                    is_in_left_side = x < (3840 / 2)  # Determine whether the point is on the left half
                     
                     if is_in_left_side:
                         is_upper = y < middle_y
@@ -156,7 +156,7 @@ def process_frame(self, camera_id, frame, frame_index):
                             is_in_overlap_region = True
                         elif not is_upper and self._is_in_region((x, y), camera_id, "overlap_prev_lower"):
                             is_in_overlap_region = True
-                    else:  # 右半边
+                    else:  # Right half
                         middle_y_uav2_right = middle_y + 230
                         is_upper = y < middle_y_uav2_right
                         
@@ -165,7 +165,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         elif not is_upper and self._is_in_region((x, y), camera_id, "overlap_next_lower"):
                             is_in_overlap_region = True
                 elif camera_id == "UAV3":
-                    # UAV3的重叠区域已向上移动250像素
+                    # UAV3 overlap region is shifted up by 250 px
                     middle_y_uav3 = middle_y - 250
                     is_upper = y < middle_y_uav3
                     
@@ -174,7 +174,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     elif not is_upper and self._is_in_region((x, y), camera_id, "overlap_prev_lower"):
                         is_in_overlap_region = True
                 
-                # 应用简单的跨相机匹配逻辑
+                # Update cross-camera association candidates
                 self._simple_cross_camera_matching(camera_id, global_id, is_in_overlap_region, current_time)
                 
                 # Update region tracking
@@ -244,7 +244,7 @@ def process_frame(self, camera_id, frame, frame_index):
                 thickness=2
             )
             
-            # 绘制上部分重叠区域 (Upper overlap regions)
+            # Draw upper overlap regions
             if "overlap_next_upper" in self.camera_regions[camera_id]:
                 overlap_polygon = np.array(self.camera_regions[camera_id]["overlap_next_upper"])
                 # Create semi-transparent mask
@@ -271,7 +271,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     2
                 )
             
-            # 绘制下部分重叠区域 (Lower overlap regions)
+            # Draw lower overlap regions
             if "overlap_next_lower" in self.camera_regions[camera_id]:
                 overlap_polygon = np.array(self.camera_regions[camera_id]["overlap_next_lower"])
                 # Create semi-transparent mask
@@ -298,7 +298,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     2
                 )
                 
-            # 绘制上部分前一相机重叠区域 (Upper previous overlap regions)
+            # Draw upper overlap regions from the previous camera
             if "overlap_prev_upper" in self.camera_regions[camera_id]:
                 overlap_polygon = np.array(self.camera_regions[camera_id]["overlap_prev_upper"])
                 # Create semi-transparent mask
@@ -325,7 +325,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     2
                 )
             
-            # 绘制下部分前一相机重叠区域 (Lower previous overlap regions)
+            # Draw lower overlap regions from the previous camera
             if "overlap_prev_lower" in self.camera_regions[camera_id]:
                 overlap_polygon = np.array(self.camera_regions[camera_id]["overlap_prev_lower"])
                 # Create semi-transparent mask
@@ -426,7 +426,7 @@ def process_frame(self, camera_id, frame, frame_index):
         
         # Add information about vehicles in overlap areas
         if camera_id == "UAV1":
-            # 上部分区域（Upper overlap area）
+            # Upper overlap area
             if "UAV1_upper" in self.overlap_entry_times and self.overlap_entry_times["UAV1_upper"]:
                 vehicles_in_overlap = len(self.overlap_entry_times["UAV1_upper"])
                 annotated_frame = sv.draw_text(
@@ -456,7 +456,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         text_color=sv.Color.YELLOW
                     )
             
-            # 下部分区域（Lower overlap area）
+            # Lower overlap area
             if "UAV1_lower" in self.overlap_entry_times and self.overlap_entry_times["UAV1_lower"]:
                 vehicles_in_overlap = len(self.overlap_entry_times["UAV1_lower"])
                 annotated_frame = sv.draw_text(
@@ -487,7 +487,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     )
         
         elif camera_id == "UAV2":
-            # 左侧上部分区域（Left upper overlap area）
+            # Left upper overlap area
             if "UAV2_left_upper" in self.overlap_entry_times and self.overlap_entry_times["UAV2_left_upper"]:
                 vehicles_in_left = len(self.overlap_entry_times["UAV2_left_upper"])
                 annotated_frame = sv.draw_text(
@@ -515,7 +515,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         text_color=sv.Color.YELLOW
                     )
             
-            # 左侧下部分区域（Left lower overlap area）
+            # Left lower overlap area
             if "UAV2_left_lower" in self.overlap_entry_times and self.overlap_entry_times["UAV2_left_lower"]:
                 vehicles_in_left = len(self.overlap_entry_times["UAV2_left_lower"])
                 annotated_frame = sv.draw_text(
@@ -543,7 +543,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         text_color=sv.Color.YELLOW
                     )
             
-            # 右侧上部分区域（Right upper overlap area）
+            # Right upper overlap area
             if "UAV2_right_upper" in self.overlap_entry_times and self.overlap_entry_times["UAV2_right_upper"]:
                 vehicles_in_right = len(self.overlap_entry_times["UAV2_right_upper"])
                 annotated_frame = sv.draw_text(
@@ -571,7 +571,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         text_color=sv.Color.YELLOW
                     )
             
-            # 右侧下部分区域（Right lower overlap area）
+            # Right lower overlap area
             if "UAV2_right_lower" in self.overlap_entry_times and self.overlap_entry_times["UAV2_right_lower"]:
                 vehicles_in_right = len(self.overlap_entry_times["UAV2_right_lower"])
                 annotated_frame = sv.draw_text(
@@ -600,7 +600,7 @@ def process_frame(self, camera_id, frame, frame_index):
                     )
         
         elif camera_id == "UAV3":
-            # 上部分区域（Upper overlap area）
+            # Upper overlap area
             if "UAV3_upper" in self.overlap_entry_times and self.overlap_entry_times["UAV3_upper"]:
                 vehicles_in_overlap = len(self.overlap_entry_times["UAV3_upper"])
                 annotated_frame = sv.draw_text(
@@ -628,7 +628,7 @@ def process_frame(self, camera_id, frame, frame_index):
                         text_color=sv.Color.YELLOW
                     )
             
-            # 下部分区域（Lower overlap area）
+            # Lower overlap area
             if "UAV3_lower" in self.overlap_entry_times and self.overlap_entry_times["UAV3_lower"]:
                 vehicles_in_overlap = len(self.overlap_entry_times["UAV3_lower"])
                 annotated_frame = sv.draw_text(
@@ -914,7 +914,7 @@ def process_videos(self):
     # Now process all frames from all cameras simultaneously
     frame_index = 0
     last_cleanup_time = time.time()
-    last_used_ids_cleanup_time = time.time()  # 添加对used_ids的清理时间跟踪
+    last_used_ids_cleanup_time = time.time()  # Track periodic cleanup time for used IDs
     
     # Use ThreadPoolExecutor for parallel processing
     with contextlib.ExitStack() as stack:
@@ -948,37 +948,37 @@ def process_videos(self):
                     self._cleanup_waiting_vehicles(current_time)
                     last_cleanup_time = current_time
                 
-                # 定期清理已使用的ID集合
-                if current_time - last_used_ids_cleanup_time > 10.0:  # 每10秒清理一次
+                # Periodically clean up used ID sets
+                if current_time - last_used_ids_cleanup_time > 10.0:  # Clean up every 10 seconds
                     if hasattr(self, '_cleanup_used_ids'):
                         self._cleanup_used_ids()
                         last_used_ids_cleanup_time = current_time
                         
-                        # 打印当前等待队列和已使用ID状态，用于调试
+                        # Print queue and used-ID state for debugging
                         if hasattr(self, 'waiting_queues') and hasattr(self, 'used_ids'):
                             print("\n=== Queue and Used IDs Status ===")
-                            # 上部分车道（从右到左）
+                            # Upper lanes (right-to-left)
                             print("--- Upper Lanes (Right to Left) ---")
                             print(f"UAV1 to UAV2 upper queue: {self.waiting_queues.get('UAV1_to_UAV2_upper', [])}")
                             print(f"UAV2 to UAV1 upper queue: {self.waiting_queues.get('UAV2_to_UAV1_upper', [])}")
                             print(f"UAV2 to UAV3 upper queue: {self.waiting_queues.get('UAV2_to_UAV3_upper', [])}")
                             print(f"UAV3 to UAV2 upper queue: {self.waiting_queues.get('UAV3_to_UAV2_upper', [])}")
                             
-                            # 下部分车道（从左到右）
+                            # Lower lanes (left-to-right)
                             print("\n--- Lower Lanes (Left to Right) ---")
                             print(f"UAV1 to UAV2 lower queue: {self.waiting_queues.get('UAV1_to_UAV2_lower', [])}")
                             print(f"UAV2 to UAV1 lower queue: {self.waiting_queues.get('UAV2_to_UAV1_lower', [])}")
                             print(f"UAV2 to UAV3 lower queue: {self.waiting_queues.get('UAV2_to_UAV3_lower', [])}")
                             print(f"UAV3 to UAV2 lower queue: {self.waiting_queues.get('UAV3_to_UAV2_lower', [])}")
                             
-                            # 上部分车道已使用ID
+                            # Used IDs in upper lanes
                             print("\n--- Upper Lanes Used IDs ---")
                             print(f"UAV1 to UAV2 upper used: {self.used_ids.get('UAV1_to_UAV2_upper', set())}")
                             print(f"UAV2 to UAV1 upper used: {self.used_ids.get('UAV2_to_UAV1_upper', set())}")
                             print(f"UAV2 to UAV3 upper used: {self.used_ids.get('UAV2_to_UAV3_upper', set())}")
                             print(f"UAV3 to UAV2 upper used: {self.used_ids.get('UAV3_to_UAV2_upper', set())}")
                             
-                            # 下部分车道已使用ID
+                            # Used IDs in lower lanes
                             print("\n--- Lower Lanes Used IDs ---")
                             print(f"UAV1 to UAV2 lower used: {self.used_ids.get('UAV1_to_UAV2_lower', set())}")
                             print(f"UAV2 to UAV1 lower used: {self.used_ids.get('UAV2_to_UAV1_lower', set())}")

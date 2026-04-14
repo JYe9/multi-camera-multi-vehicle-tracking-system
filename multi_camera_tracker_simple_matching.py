@@ -1,73 +1,76 @@
+import time
+
+
 def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_region, current_time):
     """
-    简单的跨相机ID匹配逻辑，基于先进先出原则
-    
-    当车辆进入重叠区域时，将其ID加入等待队列
-    当新车辆出现在下一相机时，使用队列中的第一个ID
+    Update cross-camera ID transfer queues using lane-aware overlap events.
+
+    When a vehicle enters an overlap region, its global ID is inserted into the
+    corresponding directional queue for downstream camera association.
     """
-    # 获取位置，确定上下车道
+    # Get current position and derive lane segment
     position = self.vehicle_metadata[global_id]['position']
     x, y = position
-    middle_y = 1225  # 与初始化中的middle_y保持一致
+    middle_y = 1225  # Keep consistent with tracker initialization
     
-    # 对于UAV1，需要考虑区域已向下移动130像素
+    # UAV1 overlap regions use a +130 px Y offset
     if camera_id == "UAV1":
         middle_y_uav1 = middle_y + 130
         is_upper = y < middle_y_uav1
     elif camera_id == "UAV2":
-        # UAV2左侧使用标准middle_y，右侧向下移动230像素
-        is_in_left_side = x < (3840 / 2)  # 判断是在左半边还是右半边
+        # UAV2 left side uses base threshold, right side uses +230 px offset
+        is_in_left_side = x < (3840 / 2)  # Determine whether the point is on the left half
         
         if is_in_left_side:
             is_upper = y < middle_y
-        else:  # 右半边
+        else:  # Right half
             middle_y_uav2_right = middle_y + 230
             is_upper = y < middle_y_uav2_right
     elif camera_id == "UAV3":
-        # UAV3区域已向上移动250像素
+        # UAV3 overlap regions use a -250 px Y offset
         middle_y_uav3 = middle_y - 250
         is_upper = y < middle_y_uav3
     else:
         is_upper = y < middle_y
     
-    # 初始化等待队列和已使用ID集合（如果尚未存在）
+    # Initialize waiting queues and assigned-ID sets when needed
     if not hasattr(self, 'waiting_queues'):
         self.waiting_queues = {
-            # 上部分车道（从右到左方向）
-            "UAV1_to_UAV2_upper": [],  # 从UAV1到UAV2的上部分车辆ID队列
-            "UAV2_to_UAV1_upper": [],  # 从UAV2到UAV1的上部分车辆ID队列
-            "UAV2_to_UAV3_upper": [],  # 从UAV2到UAV3的上部分车辆ID队列
-            "UAV3_to_UAV2_upper": [],  # 从UAV3到UAV2的上部分车辆ID队列
+            # Upper lanes (right-to-left traffic)
+            "UAV1_to_UAV2_upper": [],  # Upper-lane ID queue from UAV1 to UAV2
+            "UAV2_to_UAV1_upper": [],  # Upper-lane ID queue from UAV2 to UAV1
+            "UAV2_to_UAV3_upper": [],  # Upper-lane ID queue from UAV2 to UAV3
+            "UAV3_to_UAV2_upper": [],  # Upper-lane ID queue from UAV3 to UAV2
             
-            # 下部分车道（从左到右方向）
-            "UAV1_to_UAV2_lower": [],  # 从UAV1到UAV2的下部分车辆ID队列
-            "UAV2_to_UAV1_lower": [],  # 从UAV2到UAV1的下部分车辆ID队列
-            "UAV2_to_UAV3_lower": [],  # 从UAV2到UAV3的下部分车辆ID队列
-            "UAV3_to_UAV2_lower": []   # 从UAV3到UAV2的下部分车辆ID队列
+            # Lower lanes (left-to-right traffic)
+            "UAV1_to_UAV2_lower": [],  # Lower-lane ID queue from UAV1 to UAV2
+            "UAV2_to_UAV1_lower": [],  # Lower-lane ID queue from UAV2 to UAV1
+            "UAV2_to_UAV3_lower": [],  # Lower-lane ID queue from UAV2 to UAV3
+            "UAV3_to_UAV2_lower": []   # Lower-lane ID queue from UAV3 to UAV2
         }
         
-    # 初始化已分配ID的集合（如果不存在）
+    # Initialize per-queue assigned ID sets when needed
     if not hasattr(self, 'used_ids'):
         self.used_ids = {
-            # 上部分车道
-            "UAV1_to_UAV2_upper": set(),  # 已从UAV1分配到UAV2的上部分ID集合
-            "UAV2_to_UAV1_upper": set(),  # 已从UAV2分配到UAV1的上部分ID集合
-            "UAV2_to_UAV3_upper": set(),  # 已从UAV2分配到UAV3的上部分ID集合
-            "UAV3_to_UAV2_upper": set(),  # 已从UAV3分配到UAV2的上部分ID集合
+            # Upper lanes
+            "UAV1_to_UAV2_upper": set(),  # IDs assigned from UAV1 to UAV2 (upper lane)
+            "UAV2_to_UAV1_upper": set(),  # IDs assigned from UAV2 to UAV1 (upper lane)
+            "UAV2_to_UAV3_upper": set(),  # IDs assigned from UAV2 to UAV3 (upper lane)
+            "UAV3_to_UAV2_upper": set(),  # IDs assigned from UAV3 to UAV2 (upper lane)
             
-            # 下部分车道
-            "UAV1_to_UAV2_lower": set(),  # 已从UAV1分配到UAV2的下部分ID集合
-            "UAV2_to_UAV1_lower": set(),  # 已从UAV2分配到UAV1的下部分ID集合
-            "UAV2_to_UAV3_lower": set(),  # 已从UAV2分配到UAV3的下部分ID集合
-            "UAV3_to_UAV2_lower": set()   # 已从UAV3分配到UAV2的下部分ID集合
+            # Lower lanes
+            "UAV1_to_UAV2_lower": set(),  # IDs assigned from UAV1 to UAV2 (lower lane)
+            "UAV2_to_UAV1_lower": set(),  # IDs assigned from UAV2 to UAV1 (lower lane)
+            "UAV2_to_UAV3_lower": set(),  # IDs assigned from UAV2 to UAV3 (lower lane)
+            "UAV3_to_UAV2_lower": set()   # IDs assigned from UAV3 to UAV2 (lower lane)
         }
     
-    # 处理进入重叠区域的车辆
+    # Register IDs when vehicles enter overlap regions
     if is_in_overlap_region:
         if camera_id == "UAV1":
-            # 处理UAV1区域中的车辆
+            # Handle vehicles in UAV1 regions
             
-            # 上部分车道（从右到左）
+            # Upper lane (right-to-left)
             if is_upper and self._is_in_region(position, camera_id, "overlap_next_upper"):
                 queue_key = "UAV1_to_UAV2_upper"
                 if (global_id not in self.waiting_queues[queue_key] and 
@@ -75,7 +78,7 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                     self.waiting_queues[queue_key].append(global_id)
                     print(f"Vehicle {global_id} in UAV1 upper overlap area, added to UAV2 upper waiting queue (right to left)")
             
-            # 下部分车道（从左到右）
+            # Lower lane (left-to-right)
             elif not is_upper and self._is_in_region(position, camera_id, "overlap_next_lower"):
                 queue_key = "UAV1_to_UAV2_lower"
                 if (global_id not in self.waiting_queues[queue_key] and 
@@ -84,11 +87,11 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                     print(f"Vehicle {global_id} in UAV1 lower overlap area, added to UAV2 lower waiting queue (left to right)")
         
         elif camera_id == "UAV2":
-            # 处理UAV2区域中的车辆
-            is_in_left_side = x < (3840 / 2)  # 判断是在左半边还是右半边
+            # Handle vehicles in UAV2 regions
+            is_in_left_side = x < (3840 / 2)  # Determine whether the point is on the left half
             
             if is_in_left_side:
-                # 左侧上部分重叠区域（从右到左）
+                # Left upper overlap region (right-to-left)
                 if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
                     queue_key = "UAV2_to_UAV1_upper"
                     if (global_id not in self.waiting_queues[queue_key] and 
@@ -96,19 +99,19 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                         self.waiting_queues[queue_key].append(global_id)
                         print(f"Vehicle {global_id} in UAV2 left upper overlap area, added to UAV1 upper waiting queue (right to left)")
                 
-                # 左侧下部分重叠区域（从左到右）
+                # Left lower overlap region (left-to-right)
                 elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
                     queue_key = "UAV2_to_UAV1_lower"
                     if (global_id not in self.waiting_queues[queue_key] and 
                         global_id not in self.used_ids[queue_key]):
                         self.waiting_queues[queue_key].append(global_id)
                         print(f"Vehicle {global_id} in UAV2 left lower overlap area, added to UAV1 lower waiting queue (left to right)")
-            else:  # 右半边
-                # 使用移动后的middle_y来判断上下车道
+            else:  # Right half
+                # Use right-side threshold with +230 px offset
                 middle_y_uav2_right = middle_y + 230
                 is_upper_right = y < middle_y_uav2_right
                 
-                # 右侧上部分重叠区域（从右到左）
+                # Right upper overlap region (right-to-left)
                 if is_upper_right and self._is_in_region(position, camera_id, "overlap_next_upper"):
                     queue_key = "UAV2_to_UAV3_upper"
                     if (global_id not in self.waiting_queues[queue_key] and 
@@ -116,7 +119,7 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                         self.waiting_queues[queue_key].append(global_id)
                         print(f"Vehicle {global_id} in UAV2 right upper overlap area, added to UAV3 upper waiting queue (right to left)")
                 
-                # 右侧下部分重叠区域（从左到右）
+                # Right lower overlap region (left-to-right)
                 elif not is_upper_right and self._is_in_region(position, camera_id, "overlap_next_lower"):
                     queue_key = "UAV2_to_UAV3_lower"
                     if (global_id not in self.waiting_queues[queue_key] and 
@@ -125,9 +128,9 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                         print(f"Vehicle {global_id} in UAV2 right lower overlap area, added to UAV3 lower waiting queue (left to right)")
         
         elif camera_id == "UAV3":
-            # 处理UAV3区域中的车辆
+            # Handle vehicles in UAV3 regions
             
-            # 上部分重叠区域（从右到左）
+            # Upper overlap region (right-to-left)
             if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
                 queue_key = "UAV3_to_UAV2_upper"
                 if (global_id not in self.waiting_queues[queue_key] and 
@@ -135,7 +138,7 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                     self.waiting_queues[queue_key].append(global_id)
                     print(f"Vehicle {global_id} in UAV3 upper overlap area, added to UAV2 upper waiting queue (right to left)")
             
-            # 下部分重叠区域（从左到右）
+            # Lower overlap region (left-to-right)
             elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
                 queue_key = "UAV3_to_UAV2_lower"
                 if (global_id not in self.waiting_queues[queue_key] and 
@@ -143,14 +146,16 @@ def _simple_cross_camera_matching(self, camera_id, global_id, is_in_overlap_regi
                     self.waiting_queues[queue_key].append(global_id)
                     print(f"Vehicle {global_id} in UAV3 lower overlap area, added to UAV2 lower waiting queue (left to right)")
     
-    return None  # 默认返回None，表示不需要更改ID
+    return None  # No ID reassignment required at this stage
 
 def _assign_id_from_queue(self, camera_id, tracker_id):
     """
-    为新出现的车辆分配来自等待队列的ID
-    返回应使用的global_id，如果没有等待的ID则返回None
+    Assign a global ID to a new local track using cross-camera candidates.
+
+    Returns:
+        int | None: Matched global ID, or None if no candidate is suitable.
     """
-    # 获取当前车辆的位置
+    # Get current position of the local track
     position = None
     for track_id, coords in self.coordinates[camera_id].items():
         if track_id == tracker_id and coords:
@@ -160,88 +165,186 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
     if position is None:
         return None
     
-    # 确定上下车道
+    # Determine lane segment
     x, y = position
-    middle_y = 1225  # 与初始化中的middle_y保持一致
+    middle_y = 1225  # Keep consistent with tracker initialization
     
-    # 对于UAV1，需要考虑区域已向下移动130像素
+    # UAV1 overlap regions use a +130 px Y offset
     if camera_id == "UAV1":
         middle_y_uav1 = middle_y + 130
         is_upper = y < middle_y_uav1
     elif camera_id == "UAV2":
-        # UAV2左侧使用标准middle_y，右侧向下移动230像素
-        is_in_left_side = x < (3840 / 2)  # 判断是在左半边还是右半边
+        # UAV2 left side uses base threshold, right side uses +230 px offset
+        is_in_left_side = x < (3840 / 2)  # Determine whether the point is on the left half
         
         if is_in_left_side:
             is_upper = y < middle_y
-        else:  # 右半边
+        else:  # Right half
             middle_y_uav2_right = middle_y + 230
             is_upper = y < middle_y_uav2_right
     elif camera_id == "UAV3":
-        # UAV3区域已向上移动250像素
+        # UAV3 overlap regions use a -250 px Y offset
         middle_y_uav3 = middle_y - 250
         is_upper = y < middle_y_uav3
     else:
         is_upper = y < middle_y
     
-    # 初始化等待队列（如果尚未存在）
+    # Attempt metadata-based matching from waiting candidates first
+    expected_source = None
+    expected_lane = "upper" if is_upper else "lower"
+    if camera_id == "UAV1":
+        expected_source = "UAV2"
+    elif camera_id == "UAV2":
+        expected_source = "UAV1" if x < (3840 / 2) else "UAV3"
+    elif camera_id == "UAV3":
+        expected_source = "UAV2"
+
+    current_camera_ids = {
+        gid
+        for cam_tracker, gid in self.global_id_mapping.items()
+        if cam_tracker.startswith(f"{camera_id}_")
+    }
+
+    best_match_index = None
+    best_match_id = None
+    best_match_score = float("-inf")
+    now = time.time()
+
+    for idx, item in enumerate(self.waiting_vehicles.get(camera_id, [])):
+        # Support both legacy (4-field) and current (6-field) tuple formats
+        candidate_id = item[0]
+        candidate_ts = item[1]
+        candidate_pos = item[2] if len(item) > 2 else None
+        candidate_meta = item[3] if len(item) > 3 and isinstance(item[3], dict) else {}
+        candidate_source = item[4] if len(item) > 4 else None
+        candidate_lane = item[5] if len(item) > 5 else None
+
+        # Skip IDs already active in this camera
+        if candidate_id in current_camera_ids:
+            continue
+
+        # Apply source-camera and lane constraints
+        if expected_source is not None and candidate_source is not None and candidate_source != expected_source:
+            continue
+        if expected_lane is not None and candidate_lane is not None and candidate_lane != expected_lane:
+            continue
+
+        # Exclude stale candidates
+        if isinstance(candidate_ts, (int, float)) and (now - candidate_ts) > (self.match_timeout * 2):
+            continue
+
+        score = 1.0  # Base score
+
+        # Temporal proximity: more recent candidates receive higher score
+        if isinstance(candidate_ts, (int, float)):
+            dt = abs(now - candidate_ts)
+            score += max(0.0, 2.0 - dt / 2.0)
+
+        # Spatial proximity near overlap boundaries
+        if isinstance(candidate_pos, (tuple, list)) and len(candidate_pos) == 2:
+            cx, cy = candidate_pos
+            score += max(0.0, 2.0 - abs(y - cy) / 200.0)
+            score += max(0.0, 1.0 - abs(x - cx) / 600.0)
+
+        # Direction consistency with lane flow
+        direction = candidate_meta.get("direction")
+        if direction:
+            west_like = {"W", "NW", "SW"}
+            east_like = {"E", "NE", "SE"}
+            if expected_lane == "upper":
+                if direction in west_like:
+                    score += 1.0
+                elif direction in east_like:
+                    score -= 0.5
+            else:
+                if direction in east_like:
+                    score += 1.0
+                elif direction in west_like:
+                    score -= 0.5
+
+        if score > best_match_score:
+            best_match_score = score
+            best_match_id = candidate_id
+            best_match_index = idx
+
+    # Accept metadata match only if confidence is high enough
+    if best_match_id is not None and best_match_score >= 2.5:
+        self.waiting_vehicles[camera_id].pop(best_match_index)
+
+        # Keep FIFO structures consistent by removing the selected ID globally
+        if hasattr(self, "waiting_queues"):
+            for queue_key in self.waiting_queues:
+                while best_match_id in self.waiting_queues[queue_key]:
+                    self.waiting_queues[queue_key].remove(best_match_id)
+
+        if hasattr(self, "used_ids"):
+            for used_key in self.used_ids:
+                self.used_ids[used_key].add(best_match_id)
+
+        print(
+            f"Assigning global ID {best_match_id} to vehicle {tracker_id} in {camera_id} "
+            f"by metadata matching (score={best_match_score:.2f})"
+        )
+        return best_match_id
+
+    # Initialize waiting queues when needed
     if not hasattr(self, 'waiting_queues'):
         self.waiting_queues = {
-            # 上部分车道（从右到左方向）
-            "UAV1_to_UAV2_upper": [],  # 从UAV1到UAV2的上部分车辆ID队列
-            "UAV2_to_UAV1_upper": [],  # 从UAV2到UAV1的上部分车辆ID队列
-            "UAV2_to_UAV3_upper": [],  # 从UAV2到UAV3的上部分车辆ID队列
-            "UAV3_to_UAV2_upper": [],  # 从UAV3到UAV2的上部分车辆ID队列
+            # Upper lanes (right-to-left traffic)
+            "UAV1_to_UAV2_upper": [],  # Upper-lane ID queue from UAV1 to UAV2
+            "UAV2_to_UAV1_upper": [],  # Upper-lane ID queue from UAV2 to UAV1
+            "UAV2_to_UAV3_upper": [],  # Upper-lane ID queue from UAV2 to UAV3
+            "UAV3_to_UAV2_upper": [],  # Upper-lane ID queue from UAV3 to UAV2
             
-            # 下部分车道（从左到右方向）
-            "UAV1_to_UAV2_lower": [],  # 从UAV1到UAV2的下部分车辆ID队列
-            "UAV2_to_UAV1_lower": [],  # 从UAV2到UAV1的下部分车辆ID队列
-            "UAV2_to_UAV3_lower": [],  # 从UAV2到UAV3的下部分车辆ID队列
-            "UAV3_to_UAV2_lower": []   # 从UAV3到UAV2的下部分车辆ID队列
+            # Lower lanes (left-to-right traffic)
+            "UAV1_to_UAV2_lower": [],  # Lower-lane ID queue from UAV1 to UAV2
+            "UAV2_to_UAV1_lower": [],  # Lower-lane ID queue from UAV2 to UAV1
+            "UAV2_to_UAV3_lower": [],  # Lower-lane ID queue from UAV2 to UAV3
+            "UAV3_to_UAV2_lower": []   # Lower-lane ID queue from UAV3 to UAV2
         }
     
-    # 初始化已分配ID的集合（如果不存在）
+    # Initialize per-queue assigned ID sets when needed
     if not hasattr(self, 'used_ids'):
         self.used_ids = {
-            # 上部分车道
-            "UAV1_to_UAV2_upper": set(),  # 已从UAV1分配到UAV2的上部分ID集合
-            "UAV2_to_UAV1_upper": set(),  # 已从UAV2分配到UAV1的上部分ID集合
-            "UAV2_to_UAV3_upper": set(),  # 已从UAV2分配到UAV3的上部分ID集合
-            "UAV3_to_UAV2_upper": set(),  # 已从UAV3分配到UAV2的上部分ID集合
+            # Upper lanes
+            "UAV1_to_UAV2_upper": set(),  # IDs assigned from UAV1 to UAV2 (upper lane)
+            "UAV2_to_UAV1_upper": set(),  # IDs assigned from UAV2 to UAV1 (upper lane)
+            "UAV2_to_UAV3_upper": set(),  # IDs assigned from UAV2 to UAV3 (upper lane)
+            "UAV3_to_UAV2_upper": set(),  # IDs assigned from UAV3 to UAV2 (upper lane)
             
-            # 下部分车道
-            "UAV1_to_UAV2_lower": set(),  # 已从UAV1分配到UAV2的下部分ID集合
-            "UAV2_to_UAV1_lower": set(),  # 已从UAV2分配到UAV1的下部分ID集合
-            "UAV2_to_UAV3_lower": set(),  # 已从UAV2分配到UAV3的下部分ID集合
-            "UAV3_to_UAV2_lower": set()   # 已从UAV3分配到UAV2的下部分ID集合
+            # Lower lanes
+            "UAV1_to_UAV2_lower": set(),  # IDs assigned from UAV1 to UAV2 (lower lane)
+            "UAV2_to_UAV1_lower": set(),  # IDs assigned from UAV2 to UAV1 (lower lane)
+            "UAV2_to_UAV3_lower": set(),  # IDs assigned from UAV2 to UAV3 (lower lane)
+            "UAV3_to_UAV2_lower": set()   # IDs assigned from UAV3 to UAV2 (lower lane)
         }
     
-    # 分配基于摄像头和位置的ID
+    # Assign IDs based on camera side and lane position
     if camera_id == "UAV1":
-        # 处理UAV1中的新车辆
+        # Handle new vehicles in UAV1
         
-        # 上部分车道（从右到左）- 使用UAV2_to_UAV1_upper队列中的ID
+        # Upper lane (right-to-left): consume IDs from UAV2_to_UAV1_upper
         if is_upper and self._is_in_region(position, camera_id, "overlap_next_upper"):
             queue_key = "UAV2_to_UAV1_upper"
             used_key = queue_key
             while self.waiting_queues[queue_key]:
-                # 获取但不移除队首ID，先检查是否已使用
+                # Peek head ID before removal to verify assignment state
                 assigned_id = self.waiting_queues[queue_key][0]
                 
-                # 检查ID是否已被分配
+                # Skip IDs already assigned in this queue
                 if assigned_id in self.used_ids[used_key]:
-                    # 已分配过，从队列中移除
+                    # Already assigned, remove and continue
                     self.waiting_queues[queue_key].pop(0)
                     continue
                 
-                # 找到一个未使用的ID，从队列中移除并标记为已使用
+                # Assign first valid ID and mark as used
                 self.waiting_queues[queue_key].pop(0)
                 self.used_ids[used_key].add(assigned_id)
                 
                 print(f"Assigning global ID {assigned_id} from UAV2 to vehicle {tracker_id} in UAV1 upper area (right to left)")
                 return assigned_id
         
-        # 下部分车道（从左到右）- 使用UAV2_to_UAV1_lower队列中的ID
+        # Lower lane (left-to-right): consume IDs from UAV2_to_UAV1_lower
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_next_lower"):
             queue_key = "UAV2_to_UAV1_lower"
             used_key = queue_key
@@ -259,11 +362,11 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                 return assigned_id
     
     elif camera_id == "UAV2":
-        # 处理UAV2中的新车辆
-        is_in_left_side = x < (3840 / 2)  # 判断是在左半边还是右半边
+        # Handle new vehicles in UAV2
+        is_in_left_side = x < (3840 / 2)  # Determine whether the point is on the left half
         
         if is_in_left_side:
-            # 左侧上部分（从右到左）- 使用UAV1_to_UAV2_upper队列中的ID
+            # Left upper lane (right-to-left): consume UAV1_to_UAV2_upper
             if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
                 queue_key = "UAV1_to_UAV2_upper"
                 used_key = queue_key
@@ -280,7 +383,7 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                     print(f"Assigning global ID {assigned_id} from UAV1 to vehicle {tracker_id} in UAV2 left upper area (right to left)")
                     return assigned_id
             
-            # 左侧下部分（从左到右）- 使用UAV1_to_UAV2_lower队列中的ID
+            # Left lower lane (left-to-right): consume UAV1_to_UAV2_lower
             elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
                 queue_key = "UAV1_to_UAV2_lower"
                 used_key = queue_key
@@ -296,12 +399,12 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                     
                     print(f"Assigning global ID {assigned_id} from UAV1 to vehicle {tracker_id} in UAV2 left lower area (left to right)")
                     return assigned_id
-        else:  # 右半边
-            # 使用移动后的middle_y来判断上下车道
+        else:  # Right half
+            # Use right-side threshold with +230 px offset
             middle_y_uav2_right = middle_y + 230
             is_upper_right = y < middle_y_uav2_right
             
-            # 右侧上部分（从右到左）- 使用UAV3_to_UAV2_upper队列中的ID
+            # Right upper lane (right-to-left): consume UAV3_to_UAV2_upper
             if is_upper_right and self._is_in_region(position, camera_id, "overlap_next_upper"):
                 queue_key = "UAV3_to_UAV2_upper"
                 used_key = queue_key
@@ -318,7 +421,7 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                     print(f"Assigning global ID {assigned_id} from UAV3 to vehicle {tracker_id} in UAV2 right upper area (right to left)")
                     return assigned_id
             
-            # 右侧下部分（从左到右）- 使用UAV3_to_UAV2_lower队列中的ID
+            # Right lower lane (left-to-right): consume UAV3_to_UAV2_lower
             elif not is_upper_right and self._is_in_region(position, camera_id, "overlap_next_lower"):
                 queue_key = "UAV3_to_UAV2_lower"
                 used_key = queue_key
@@ -336,9 +439,9 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                     return assigned_id
     
     elif camera_id == "UAV3":
-        # 处理UAV3中的新车辆
+        # Handle new vehicles in UAV3
         
-        # 上部分（从右到左）- 使用UAV2_to_UAV3_upper队列中的ID
+        # Upper lane (right-to-left): consume UAV2_to_UAV3_upper
         if is_upper and self._is_in_region(position, camera_id, "overlap_prev_upper"):
             queue_key = "UAV2_to_UAV3_upper"
             used_key = queue_key
@@ -355,7 +458,7 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                 print(f"Assigning global ID {assigned_id} from UAV2 to vehicle {tracker_id} in UAV3 upper area (right to left)")
                 return assigned_id
         
-        # 下部分（从左到右）- 使用UAV2_to_UAV3_lower队列中的ID
+        # Lower lane (left-to-right): consume UAV2_to_UAV3_lower
         elif not is_upper and self._is_in_region(position, camera_id, "overlap_prev_lower"):
             queue_key = "UAV2_to_UAV3_lower"
             used_key = queue_key
@@ -372,15 +475,15 @@ def _assign_id_from_queue(self, camera_id, tracker_id):
                 print(f"Assigning global ID {assigned_id} from UAV2 to vehicle {tracker_id} in UAV3 lower area (left to right)")
                 return assigned_id
     
-    return None  # 没有合适的ID可分配
+    return None  # No suitable ID available
 
-# 添加清理函数，可以定期调用
+# Maintenance helper for periodic diagnostics
 def _cleanup_used_ids(self):
-    """清理长时间未使用的已分配ID，防止内存无限增长"""
+    """Inspect queue and used-ID status for long-running sessions."""
     if not hasattr(self, 'used_ids'):
         return
     
-    # 在调试阶段打印每个队列和已使用ID信息
+    # Print queue and used-ID details for diagnostics
     if hasattr(self, 'waiting_queues') and hasattr(self, 'used_ids'):
         print("\n=== Queue and Used IDs Status ===")
         for key in self.waiting_queues:
