@@ -1,0 +1,33 @@
+ACADEMIC AND NON-COMMERCIAL RESEARCH LICENSE AGREEMENT
+
+Please read this License Agreement carefully before downloading, installing, or using the Software. By downloading, installing, or using the Software, you agree to be bound by the terms and conditions of this Agreement.
+
+1. DEFINITIONS
+"Software" means the multi-camera-multi-vehicle-tracking-system source code, binaries, associated datasets, models, and documentation provided in this repository.
+"Licensor" means the author(s) and copyright holder(s) of the Software, specifically Jianlin Ye and contributors.
+"Academic Research" means scholarly, educational, or scientific research conducted at a university, college, academic institution, or non-profit research laboratory.
+
+2. GRANT OF LICENSE
+Subject to the terms of this Agreement, Licensor hereby grants to you a non-exclusive, non-transferable, royalty-free, worldwide license to use, reproduce, and modify the Software solely for Academic Research and non-commercial educational purposes.
+
+3. RESTRICTIONS
+You shall not:
+a. Use the Software, or any portion thereof, for any commercial purpose, commercial advantage, or financial gain. Commercial purposes include, but are not limited to, running a business, developing or selling commercial products, or providing commercial services to third parties.
+b. Rent, lease, sublicense, distribute, or transfer the Software, or any derivative works thereof, to any third party without the prior written consent of the Licensor.
+c. Use the Software in any way that violates applicable laws or regulations.
+
+4. CITATION AND ATTRIBUTION
+Any publication, paper, presentation, or scientific work that results from or utilizes this Software must explicitly cite the original publication:
+Jianlin Ye, Christos Kyrkou, and Panayiotis Kolios. "A Topology-Aware Spatiotemporal Handover Framework for Continuous Multi-UAV Tracking." arXiv preprint arXiv:2605.15779 (2026).
+
+5. INTELLECTUAL PROPERTY RIGHTS
+All title, copyrights, and intellectual property rights in and to the Software shall remain the sole property of the Licensor. No transfer of ownership is granted by this Agreement.
+
+6. TERMINATION
+This Agreement and the license granted hereunder will terminate automatically if you breach any term of this Agreement. Upon termination, you must cease all use of the Software and destroy all copies of the Software in your possession.
+
+7. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+8. GOVERNING LAW
+This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction of the Licensor's institution, without regard to conflicts of law principles.

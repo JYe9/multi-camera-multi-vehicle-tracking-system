@@ -1,5 +1,17 @@
 ## Multi-Camera Multi-Vehicle Tracking System
 
+<p align="center">
+  <a href="https://arxiv.org/abs/2605.15779">
+    <img src="https://img.shields.io/badge/arXiv-2605.15779-b31b1b.svg" alt="arXiv">
+  </a>
+  <a href="https://huggingface.co/papers/2605.15779">
+    <img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Paper-orange.svg" alt="Hugging Face Paper">
+  </a>
+  <a href="https://huggingface.co/datasets/jye9/Multi-Camera-Multi-Vehicle-Tracking-System">
+    <img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-blue.svg" alt="Hugging Face Dataset">
+  </a>
+</p>
+
 A production-ready pipeline for multi-target, multi-camera vehicle tracking using Ultralytics YOLO for detection and Supervision for tracking/annotation. The system processes multiple UAV videos in parallel, assigns global IDs across cameras, annotates bounding boxes/labels/trajectories, and exports per-camera videos and CSVs with rich metadata (including speed and direction).
 
 <p align="center">
@@ -17,9 +29,10 @@ A production-ready pipeline for multi-target, multi-camera vehicle tracking usin
 
 ### Video Data Assets
 
-The video data assets used in this project (`uav1_1min.mp4`, `uav2_1min.mp4`, `uav3_1min.mp4`) are available for download from Google Drive:
+The video data assets used in this project (`uav1_1min.mp4`, `uav2_1min.mp4`, `uav3_1min.mp4`) are available for download:
 
-**[Download video data assets (Google Drive)](https://drive.google.com/drive/folders/1360UAG3-CvcRBY5wfM2L_9VRMTiupVJz?usp=sharing)**
+* **Hugging Face Dataset**: [Multi-Camera-Multi-Vehicle-Tracking-System (UAV Dataset)](https://huggingface.co/datasets/jye9/Multi-Camera-Multi-Vehicle-Tracking-System) (Recommended)
+* **Google Drive Folder**: [Download Video Assets](https://drive.google.com/drive/folders/1360UAG3-CvcRBY5wfM2L_9VRMTiupVJz?usp=sharing)
 
 After downloading, place the videos in the `videos/` directory (or update the paths in `config.py` or via CLI).
 
@@ -192,6 +205,19 @@ Run a short clip and inspect logs printed every 100 frames. Output videos and CS
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)
 - [Supervision](https://github.com/roboflow/supervision)
 
+## Citation
+
+If you find this work, code, or the dataset useful for your research, please cite our paper:
+
+```bibtex
+@article{ye2026topology,
+  title={A Topology-Aware Spatiotemporal Handover Framework for Continuous Multi-UAV Tracking},
+  author={Ye, Jianlin and Kyrkou, Christos and Kolios, Panayiotis},
+  journal={arXiv preprint arXiv:2605.15779},
+  year={2026}
+}
+```
+
 ## License
 
-This project is provided as-is for research and development.
+This project is licensed under the [Academic and Non-Commercial Research License](LICENSE). It is provided strictly for academic research and non-commercial educational purposes.
