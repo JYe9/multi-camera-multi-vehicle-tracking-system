@@ -1,15 +1,10 @@
 ## Multi-Camera Multi-Vehicle Tracking System
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2605.15779">
-    <img src="https://img.shields.io/badge/arXiv-2605.15779-b31b1b.svg" alt="arXiv">
-  </a>
-  <a href="https://huggingface.co/papers/2605.15779">
-    <img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Paper-orange.svg" alt="Hugging Face Paper">
-  </a>
-  <a href="https://huggingface.co/datasets/jye9/Multi-Camera-Multi-Vehicle-Tracking-System">
-    <img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-blue.svg" alt="Hugging Face Dataset">
-  </a>
+  <a href="https://arxiv.org/abs/2605.15779"><img src="https://img.shields.io/badge/arXiv-2605.15779-b31b1b.svg" alt="arXiv"></a>
+  <a href="https://huggingface.co/papers/2605.15779"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Paper-orange.svg" alt="Hugging Face Paper"></a>
+  <a href="https://huggingface.co/datasets/jye9/Multi-Camera-Multi-Vehicle-Tracking-System"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-blue.svg" alt="Hugging Face Dataset"></a>
+  <a href="https://huggingface.co/jye9/Multi-Camera-Multi-Vehicle-Tracking-System"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-yellow.svg" alt="Hugging Face Model"></a>
 </p>
 
 A production-ready pipeline for multi-target, multi-camera vehicle tracking using Ultralytics YOLO for detection and Supervision for tracking/annotation. The system processes multiple UAV videos in parallel, assigns global IDs across cameras, annotates bounding boxes/labels/trajectories, and exports per-camera videos and CSVs with rich metadata (including speed and direction).
